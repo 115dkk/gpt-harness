@@ -1,0 +1,14 @@
+{
+  "name": "115dkk-gpt",
+  "owner": {
+    "name": "115dkk"
+  },
+  "description": "115dkk's GPT worker harness for Claude Code on the web",
+  "plugins": [
+    {
+      "name": "gpt-harness",
+      "source": "./plugins/gpt-harness",
+      "description": "GPT workers on the ChatGPT subscription for Claude Code on the web"
+    }
+  ]
+}

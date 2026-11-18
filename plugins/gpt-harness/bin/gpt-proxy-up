@@ -1,0 +1,17 @@
+#!/bin/bash
+# gpt-proxy-up: start gpt-proxy.mjs on 127.0.0.1:${GPT_PROXY_PORT:-8788} unless
+# something already answers there. gpt-agent and gpt-relay call it first.
+# Log: /tmp/gpt-proxy.log
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+port="${GPT_PROXY_PORT:-8788}"
+
+up() { curl -fsS --noproxy '*' -m 2 "http://127.0.0.1:$port/health" >/dev/null 2>&1; }
+up && exit 0
+
+# Node's fetch ignores HTTPS_PROXY unless told to; the web container reaches
+# chatgpt.com only through its egress proxy (Node 22.21+ or 24.5+).
+GPT_PROXY_PORT="$port" NODE_USE_ENV_PROXY=1 GPT_PROXY_LOG=/tmp/gpt-proxy.log \
+  nohup node "$here/gpt-proxy.mjs" >>/tmp/gpt-proxy.stderr 2>&1 &
+for _ in $(seq 30); do up && exit 0; sleep 0.3; done
+echo "[gpt-proxy-up] the proxy did not come up on $port; see /tmp/gpt-proxy.stderr" >&2
+exit 1

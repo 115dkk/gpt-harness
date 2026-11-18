@@ -1,0 +1,18 @@
+#!/bin/bash
+# gpt-check: run once in a new web environment to see whether chatgpt.com is
+# reachable and whether the network secret puts a token on the request.
+U=https://chatgpt.com/backend-api/codex/responses
+echo "node: $(node --version)  (Node 22.21+ or 24.5+ is needed for NODE_USE_ENV_PROXY)"
+env | grep -iE '^(https?_proxy|no_proxy|node_extra_ca_certs)=' | sed -E 's#//[^@/]*@#//***@#'
+[ -n "$GPT_ACCESS_TOKEN" ] && echo "GPT_ACCESS_TOKEN is set (the proxy sends it itself)"
+[ -n "$GPT_ACCOUNT_ID" ] && echo "GPT_ACCOUNT_ID is set"
+echo -n "curl, no headers of our own: "
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST "$U" -H 'Content-Type: application/json' -d '{}'
+echo -n "node fetch: "
+NODE_USE_ENV_PROXY=1 node -e "fetch('$U',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>console.log(r.status)).catch(e=>console.log('failed', e.cause?.code ?? e.message))"
+cat <<'EOF'
+Reading it: 400 or 422 means a token reached the backend (the empty body was refused).
+401 means no token or an expired one: the access token lasts 10 days, so the
+network secret needs a fresh one. 403 or a failure means chatgpt.com is not
+allowed by the environment's network policy, or Node is not using the proxy.
+EOF

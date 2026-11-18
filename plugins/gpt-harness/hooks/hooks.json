@@ -1,0 +1,16 @@
+{
+  "description": "Put gpt-agent, gpt-relay and gpt-check on PATH in Linux and macOS sessions",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/link-commands.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

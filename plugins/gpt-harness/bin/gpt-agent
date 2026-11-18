@@ -1,0 +1,40 @@
+#!/bin/bash
+# gpt-agent: run a GPT model as a tool-holding worker. A child `claude -p` runs
+# with gpt-proxy as its API, so GPT itself reads, edits and runs commands, and
+# its final answer comes back on stdout.
+#
+# usage: gpt-agent [-m daybreak|astra|astra2] [-e high|xhigh|max] [-t tools] [brief-file]
+#   -m  daybreak = gpt-daybreak-blue (default, backend labour)
+#       astra    = gpt-6-astra (seams, knowledge-heavy work, i18n, audits)
+#       astra2   = gpt-6.2-astra (registered for trial; only when the user asks)
+#   -e  high (default) | xhigh | max
+#   -t  --allowedTools list (default Read,Edit,Write,Grep,Glob,Bash,WebSearch,WebFetch)
+# The brief is read from the file, or from stdin when no file is given. It goes
+# in over stdin because --allowedTools is variadic and swallows a positional prompt.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+model=daybreak; effort=high
+tools="Read,Edit,Write,Grep,Glob,Bash,WebSearch,WebFetch"
+while getopts "m:e:t:" o; do
+  case $o in m) model=$OPTARG;; e) effort=$OPTARG;; t) tools=$OPTARG;; *) exit 2;; esac
+done
+shift $((OPTIND-1))
+
+case $effort in high|xhigh|max) ;; *) echo "[gpt-agent] effort must be high, xhigh or max" >&2; exit 2;; esac
+# Claude Code knows none of these slugs, so the window is pinned here: Daybreak
+# Blue compacts at 533k as on the local router; both ASTRAs carry 1M and compact
+# at 860k.
+case $model in
+  daybreak) slug=gpt-daybreak-blue; export CLAUDE_CODE_AUTO_COMPACT_WINDOW=533000 ;;
+  astra)    slug=gpt-6-astra;   export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=860000 ;;
+  astra2)   slug=gpt-6.2-astra; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=860000 ;;
+  *) echo "[gpt-agent] model must be daybreak, astra or astra2" >&2; exit 2 ;;
+esac
+
+if [ -n "$1" ] && [ ! -f "$1" ]; then echo "[gpt-agent] no such brief: $1" >&2; exit 2; fi
+"$here/gpt-proxy-up" || exit 1
+
+port="${GPT_PROXY_PORT:-8788}"
+export NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}"
+echo "[gpt-agent] model=$slug-$effort tools=$tools" >&2
+ANTHROPIC_BASE_URL="http://127.0.0.1:$port" ANTHROPIC_MODEL="$slug-$effort" API_TIMEOUT_MS=600000 \
+  claude -p --allowedTools "$tools" < "${1:-/dev/stdin}"

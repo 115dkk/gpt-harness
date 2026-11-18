@@ -1,0 +1,40 @@
+#!/bin/bash
+# gpt-relay: ask a GPT model for an opinion with no tools (audit of a pasted
+# diff, a second opinion). Paste everything it needs into the prompt file: it
+# cannot read the repository.
+#
+# usage: gpt-relay [-m daybreak|astra|astra2] [-e high|xhigh|max] [prompt-file]
+# The answer goes to stdout; the prompt is read from stdin when no file is given.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+model=daybreak; effort=high
+while getopts "m:e:" o; do
+  case $o in m) model=$OPTARG;; e) effort=$OPTARG;; *) exit 2;; esac
+done
+shift $((OPTIND-1))
+case $model in
+  daybreak) slug=gpt-daybreak-blue ;; astra) slug=gpt-6-astra ;; astra2) slug=gpt-6.2-astra ;;
+  *) echo "[gpt-relay] model must be daybreak, astra or astra2" >&2; exit 2 ;;
+esac
+case $effort in high|xhigh|max) ;; *) echo "[gpt-relay] effort must be high, xhigh or max" >&2; exit 2;; esac
+"$here/gpt-proxy-up" || exit 1
+
+GPT_RELAY_MODEL="$slug-$effort" GPT_RELAY_PORT="${GPT_PROXY_PORT:-8788}" \
+  node --input-type=module -e '
+import fs from "node:fs";
+const prompt = fs.readFileSync(process.argv[1] ?? 0, "utf8");
+if (!prompt.trim()) { console.error("[gpt-relay] empty prompt"); process.exit(2); }
+const res = await fetch(`http://127.0.0.1:${process.env.GPT_RELAY_PORT}/v1/messages`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({
+    model: process.env.GPT_RELAY_MODEL,
+    max_tokens: 32000,
+    system: "You are a rigorous engineering collaborator answering another AI agent. Be precise and concrete. Return exactly what was asked with no filler. If you cannot verify a fact about code you were not shown, say so.",
+    messages: [{ role: "user", content: prompt }],
+  }),
+  signal: AbortSignal.timeout(900_000),
+});
+const body = await res.json().catch(() => null);
+if (!res.ok) { console.error(`[gpt-relay] HTTP ${res.status}: ${JSON.stringify(body).slice(0, 600)}`); process.exit(3); }
+process.stdout.write((body?.content ?? []).filter(b => b.type === "text").map(b => b.text).join(""));
+' "$@"
