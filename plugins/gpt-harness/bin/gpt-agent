@@ -5,8 +5,8 @@
 #
 # usage: gpt-agent [-m daybreak|astra|astra2] [-e high|xhigh|max] [-t tools] [brief-file]
 #   -m  daybreak = gpt-daybreak-blue (default, backend labour)
-#       astra    = gpt-6-astra (seams, knowledge-heavy work, i18n, audits)
-#       astra2   = gpt-6.2-astra (registered for trial; only when the user asks)
+#       astra    = gpt-6.3-astra (seams, knowledge-heavy work, i18n, audits)
+#       astra2   = gpt-6.2-astra (hill-climber: only at a dead end or when one number is all that matters)
 #   -e  high (default) | xhigh | max
 #   -t  --allowedTools list (default Read,Edit,Write,Grep,Glob,Bash,WebSearch,WebFetch)
 # The brief is read from the file, or from stdin when no file is given. It goes
@@ -25,7 +25,7 @@ case $effort in high|xhigh|max) ;; *) echo "[gpt-agent] effort must be high, xhi
 # at 860k.
 case $model in
   daybreak) slug=gpt-daybreak-blue; export CLAUDE_CODE_AUTO_COMPACT_WINDOW=533000 ;;
-  astra)    slug=gpt-6-astra;   export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=860000 ;;
+  astra)    slug=gpt-6.3-astra; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=860000 ;;
   astra2)   slug=gpt-6.2-astra; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=860000 ;;
   *) echo "[gpt-agent] model must be daybreak, astra or astra2" >&2; exit 2 ;;
 esac

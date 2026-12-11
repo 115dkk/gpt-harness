@@ -1,6 +1,6 @@
 {
   "name": "gpt-harness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GPT workers (Daybreak Blue, ASTRA) on the ChatGPT subscription for Claude Code on the web, where the ClaudeRipple router is not available",
   "author": {
     "name": "115dkk"
