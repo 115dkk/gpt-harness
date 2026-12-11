@@ -1,5 +1,5 @@
 {
-  "description": "Put gpt-agent, gpt-relay and gpt-check on PATH in Linux and macOS sessions",
+  "description": "Put gpt-agent, gpt-relay and gpt-check on PATH, and keep the 1M auto-compact window",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +8,11 @@
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/link-commands.sh\"",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/context_1m_guard.py\"",
+            "timeout": 10
           }
         ]
       }
