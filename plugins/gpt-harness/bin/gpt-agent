@@ -4,15 +4,15 @@
 # its final answer comes back on stdout.
 #
 # usage: gpt-agent [-m daybreak|astra|astra2] [-e high|xhigh|max] [-t tools] [brief-file]
-#   -m  daybreak = gpt-daybreak-blue (default, backend labour)
-#       astra    = gpt-6-astra (seams, knowledge-heavy work, i18n, audits)
-#       astra2   = gpt-6.2-astra (registered for trial; only when the user asks)
+#   -m  astra    = gpt-6.3-astra (default since 2026-12-12: backend, seams, knowledge-heavy work, i18n, audits)
+#       daybreak = gpt-daybreak-blue (fallback: a brief ASTRA refused or failed twice)
+#       astra2   = gpt-6.2-astra (hill-climber: only at a dead end or when one number is all that matters)
 #   -e  high (default) | xhigh | max
 #   -t  --allowedTools list (default Read,Edit,Write,Grep,Glob,Bash,WebSearch,WebFetch)
 # The brief is read from the file, or from stdin when no file is given. It goes
 # in over stdin because --allowedTools is variadic and swallows a positional prompt.
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-model=daybreak; effort=high
+model=astra; effort=high
 tools="Read,Edit,Write,Grep,Glob,Bash,WebSearch,WebFetch"
 while getopts "m:e:t:" o; do
   case $o in m) model=$OPTARG;; e) effort=$OPTARG;; t) tools=$OPTARG;; *) exit 2;; esac
@@ -20,13 +20,13 @@ done
 shift $((OPTIND-1))
 
 case $effort in high|xhigh|max) ;; *) echo "[gpt-agent] effort must be high, xhigh or max" >&2; exit 2;; esac
-# Claude Code knows none of these slugs, so the window is pinned here: Daybreak
-# Blue compacts at 533k as on the local router; both ASTRAs carry 1M and compact
-# at 860k.
+# Claude Code knows none of these slugs, so the window is pinned here: every
+# model carries 1M and compacts at 1M (owner's order 2026-12-12, against the
+# silent 400K auto-compact downgrade).
 case $model in
-  daybreak) slug=gpt-daybreak-blue; export CLAUDE_CODE_AUTO_COMPACT_WINDOW=533000 ;;
-  astra)    slug=gpt-6-astra;   export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=860000 ;;
-  astra2)   slug=gpt-6.2-astra; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=860000 ;;
+  daybreak) slug=gpt-daybreak-blue; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 ;;
+  astra)    slug=gpt-6.3-astra; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 ;;
+  astra2)   slug=gpt-6.2-astra; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 ;;
   *) echo "[gpt-agent] model must be daybreak, astra or astra2" >&2; exit 2 ;;
 esac
 

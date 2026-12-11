@@ -12,7 +12,7 @@ while getopts "m:e:" o; do
 done
 shift $((OPTIND-1))
 case $model in
-  daybreak) slug=gpt-daybreak-blue ;; astra) slug=gpt-6-astra ;; astra2) slug=gpt-6.2-astra ;;
+  daybreak) slug=gpt-daybreak-blue ;; astra) slug=gpt-6.3-astra ;; astra2) slug=gpt-6.2-astra ;;
   *) echo "[gpt-relay] model must be daybreak, astra or astra2" >&2; exit 2 ;;
 esac
 case $effort in high|xhigh|max) ;; *) echo "[gpt-relay] effort must be high, xhigh or max" >&2; exit 2;; esac

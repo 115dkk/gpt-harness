@@ -19,11 +19,12 @@
 //   gpt-daybreak-blue        -> daybreak blue, default effort (GPT_EFFORT env, else high)
 //   gpt-daybreak-blue-high   -> daybreak blue, high
 //   gpt-daybreak-blue-max    -> daybreak blue, max
-//   gpt-6-astra              -> ASTRA (GPT-6 Astra), default effort
-//   gpt-6-astra-high         -> ASTRA, high
-//   gpt-6-astra-max          -> ASTRA, max
+//   gpt-6.3-astra            -> ASTRA (GPT-6.3 Astra, since 2026-12-12), default effort
+//   gpt-6.3-astra-high       -> ASTRA, high
+//   gpt-6.3-astra-max        -> ASTRA, max
 // House doctrine: two models. gpt-daybreak-blue (tuned GPT-5.6 Sol, slug
-// verified live 2026-08-19) is the backend labourer. gpt-6-astra (GPT-6 Astra,
+// verified live 2026-08-19) is the backend labourer. ASTRA runs on gpt-6.3-astra since 2026-12-12; the
+// notes that follow are about its predecessor gpt-6-astra (GPT-6 Astra,
 // slug verified live 2026-09-05 against this backend: gpt-6, gpt-astra and
 // gpt-6-astra-latest all return HTTP 400) is the one to call for frontend and
 // i18n work and for backend problems Daybreak stalls on. Effort is high by
@@ -41,8 +42,8 @@
 // else nowhere: then the Authorization header is left off and the environment's
 // network secret for chatgpt.com adds it on the way out. The account id works
 // the same way (GPT_ACCOUNT_ID, auth.json, or a network secret for
-// chatgpt-account-id). The codex version header follows Codex CLI 0.166.0, and
-// gpt-6.2-astra parses as a known base.
+// chatgpt-account-id). The codex version header follows Codex CLI 0.177.1, and
+// gpt-6.3-astra and gpt-6.2-astra parse as known bases.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -56,11 +57,13 @@ const AUTH_PATH = path.join(os.homedir(), '.codex', 'auth.json');
 // The backend gates new models on this header: gpt-6-astra returns HTTP 400
 // ("requires a newer version of Codex") when it claims an old CLI version, so
 // keep this at or above the installed codex CLI (measured 2026-09-05: 0.144.1
-// is refused for astra, 0.153.4 is accepted).
-const CODEX_VERSION = process.env.GPT_CODEX_VERSION ?? '0.166.0';
+// is refused for astra, 0.153.4 is accepted). gpt-6.3-astra needs 0.177.1 or
+// later; an older claim gets "model is not supported", the same answer as an
+// unknown slug (measured 2026-12-12).
+const CODEX_VERSION = process.env.GPT_CODEX_VERSION ?? '0.177.1';
 const DEFAULT_EFFORT = (process.env.GPT_EFFORT ?? 'high').toLowerCase();
 const VALID_EFFORT = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
-const KNOWN_BASES = ['gpt-daybreak-blue', 'gpt-6-astra', 'gpt-6.2-astra', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.5', 'gpt-5.4-mini', 'gpt-5.4', 'gpt-5.3-codex-spark'];
+const KNOWN_BASES = ['gpt-daybreak-blue', 'gpt-6.3-astra', 'gpt-6-astra', 'gpt-6.2-astra', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.5', 'gpt-5.4-mini', 'gpt-5.4', 'gpt-5.3-codex-spark'];
 const LOG = process.env.GPT_PROXY_LOG || '';
 
 function log(...a) {
