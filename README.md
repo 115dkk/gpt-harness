@@ -2,6 +2,8 @@
 
 Claude Code 웹 세션에서 ChatGPT 구독으로 GPT 워커(Daybreak Blue, ASTRA)를 부르는 플러그인 마켓플레이스입니다. 로컬에서는 ClaudeRipple 라우터가 `Agent(gpt-worker)`를 GPT로 보내지만, 웹 컨테이너에는 라우터가 없어 이 플러그인의 `gpt-agent`와 `gpt-relay` 명령을 씁니다.
 
+Daybreak Blue는 2026-12-20부터 별도 모델이 아니라 일반 모델에 붙이는 접근 프로그램입니다. OpenAI가 2026-12-18에 `gpt-daybreak-blue-latest`와 `gpt-daybreak-red-latest` 별칭을 폐기했고, 별칭이 아닌 `gpt-daybreak-blue`도 이제 400 `model_not_found`를 반환합니다. 그래서 `gpt-agent -m daybreak`는 `gpt-5.6-sol`을 부르고, 프록시가 이 모델의 요청에만 `x-codex-cyber-access-program: daybreak_blue` 헤더를 붙입니다. 이 헤더를 받는 모델 가운데 5.6 Sol을 고른 것은 사용자 지시입니다. 6 Sol은 결과물의 품질이 나쁘고, ASTRA와 6.1 이후의 Sol은 이 헤더를 붙이면 403을 반환합니다.
+
 프록시(`plugins/gpt-harness/bin/gpt-proxy.mjs`)는 [gpt-build-harness](https://github.com/115dkk/gpt-build-harness) v0.5.5의 것을 가져와 웹용으로 고쳤습니다. 토큰은 환경 변수나 `~/.codex/auth.json`에서 읽고, 둘 다 없으면 헤더를 비워 웹 환경의 네트워크 비밀값이 붙이게 합니다.
 
 ## 설치
