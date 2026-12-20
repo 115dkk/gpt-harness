@@ -16,22 +16,19 @@
 //
 // Model + effort selection: Claude Code sends whatever ANTHROPIC_MODEL / --model
 // string you set. Encode effort as a suffix on the slug:
-//   gpt-daybreak-blue        -> daybreak blue, default effort (GPT_EFFORT env, else high)
-//   gpt-daybreak-blue-high   -> daybreak blue, high
-//   gpt-daybreak-blue-max    -> daybreak blue, max
-//   gpt-6.3-astra            -> ASTRA (GPT-6.3 Astra, since 2026-12-12), default effort
+//   gpt-6.3-astra            -> ASTRA (GPT-6.3 Astra, since 2026-12-12), default effort (GPT_EFFORT env, else high)
 //   gpt-6.3-astra-high       -> ASTRA, high
 //   gpt-6.3-astra-max        -> ASTRA, max
-// House doctrine: two models. gpt-daybreak-blue (tuned GPT-5.6 Sol, slug
-// verified live 2026-08-19) is the backend labourer. ASTRA runs on gpt-6.3-astra since 2026-12-12; the
-// notes that follow are about its predecessor gpt-6-astra (GPT-6 Astra,
-// slug verified live 2026-09-05 against this backend: gpt-6, gpt-astra and
-// gpt-6-astra-latest all return HTTP 400) is the one to call for frontend and
-// i18n work and for backend problems Daybreak stalls on. Effort is high by
-// default and max only for desperately hard problems; note that Astra rejects
-// 'ultra' (400) even though daybreak accepts it. Legacy slugs (gpt-5.6-luna|
-// sol|terra, gpt-5.5, gpt-5.4) still parse for plumbing compatibility but are
-// not to be used.
+//   gpt-5.6-sol-high         -> Daybreak Blue: gpt-5.6-sol under the daybreak_blue access program
+// House doctrine: ASTRA (gpt-6.3-astra) is the labourer; Daybreak Blue is the
+// fallback for briefs ASTRA refuses or fails twice. Since 2026-12-20 Daybreak
+// Blue is gpt-5.6-sol plus an access-program header, not a model of its own (see
+// ACCESS_PROGRAMS below). Effort is high by default and max only for
+// desperately hard problems; the endpoint rejected 'ultra' (400) on 2026-09-05.
+// The predecessor gpt-6-astra was verified live on 2026-09-05 (gpt-6, gpt-astra
+// and gpt-6-astra-latest all return HTTP 400).
+// Legacy slugs (gpt-5.6-luna|terra, gpt-5.5, gpt-5.4) still parse for
+// plumbing compatibility but are not to be used; gpt-5.6-sol is the Daybreak model.
 //
 // Security: binds 127.0.0.1 only; forwards only to chatgpt.com; adds only the
 // subscription token from ~/.codex/auth.json. Dies with the process.
@@ -63,7 +60,24 @@ const AUTH_PATH = path.join(os.homedir(), '.codex', 'auth.json');
 const CODEX_VERSION = process.env.GPT_CODEX_VERSION ?? '0.177.1';
 const DEFAULT_EFFORT = (process.env.GPT_EFFORT ?? 'high').toLowerCase();
 const VALID_EFFORT = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
-const KNOWN_BASES = ['gpt-daybreak-blue', 'gpt-6.3-astra', 'gpt-6-astra', 'gpt-6.2-astra', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.5', 'gpt-5.4-mini', 'gpt-5.4', 'gpt-5.3-codex-spark'];
+const KNOWN_BASES = ['gpt-6.3-astra', 'gpt-daybreak-blue', 'gpt-6-astra', 'gpt-6.2-astra', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.5', 'gpt-5.4-mini', 'gpt-5.4', 'gpt-5.3-codex-spark'];
+// Daybreak stopped being a model: OpenAI retired the gpt-daybreak-blue-latest
+// and gpt-daybreak-red-latest aliases on 2026-12-18, and on 2026-12-20 the bare
+// gpt-daybreak-blue answered 400 model_not_found as well. Daybreak Blue is now an
+// access program on an ordinary model, asked for per request in the
+// x-codex-cyber-access-program header (what Codex CLI 0.179.0 sends for
+// `-c daybreak=true`). Measured 2026-12-20 on this backend: gpt-5.6-sol and
+// gpt-6-sol with daybreak_blue -> 200; gpt-6.3-astra, gpt-6.2-astra, gpt-6.1-sol
+// and gpt-6.2-sol with daybreak_blue -> 403 "Daybreak isn't available for this
+// model"; daybreak_red -> 403 "not authorized for this workspace"; any other
+// value -> 400. So the header goes only on the models listed here, never on
+// ASTRA. gpt-5.6-sol rather than gpt-6-sol by the owner's order (2026-12-20):
+// 6 Sol's output is poor, and the old Daybreak Blue was a tuning of 5.6 Sol.
+// The models catalog (GET .../codex/models) names the models that take it:
+// their available_access_programs.cyber includes daybreak_blue.
+const ACCESS_PROGRAMS = { 'gpt-5.6-sol': 'daybreak_blue' };
+// A caller still holding the retired slug gets the model that replaced it.
+const RETIRED_SLUGS = { 'gpt-daybreak-blue': 'gpt-5.6-sol' };
 const LOG = process.env.GPT_PROXY_LOG || '';
 
 function log(...a) {
@@ -91,16 +105,16 @@ function authHeaders(auth) {
 
 // --- model slug + effort parsing --------------------------------------------
 function parseModel(model) {
-	const m = String(model || 'gpt-daybreak-blue').trim();
+	const m = String(model || 'gpt-6.3-astra').trim();
 	// exact base match first
-	if (KNOWN_BASES.includes(m)) return { slug: m, effort: DEFAULT_EFFORT };
+	if (KNOWN_BASES.includes(m)) return { slug: RETIRED_SLUGS[m] ?? m, effort: DEFAULT_EFFORT };
 	// try "<base>-<effort>"
 	const dash = m.lastIndexOf('-');
 	if (dash > 0) {
 		const maybeEffort = m.slice(dash + 1).toLowerCase();
 		const maybeBase = m.slice(0, dash);
 		if (VALID_EFFORT.has(maybeEffort) && KNOWN_BASES.includes(maybeBase)) {
-			return { slug: maybeBase, effort: maybeEffort };
+			return { slug: RETIRED_SLUGS[maybeBase] ?? maybeBase, effort: maybeEffort };
 		}
 	}
 	// unknown -> pass through as-is with default effort (lets new slugs work)
@@ -394,7 +408,7 @@ function buildResponsesBody(anthropic) {
 	}
 	// Note: the codex responses backend rejects max_output_tokens
 	// ("Unsupported parameter"), so we do not forward Anthropic's max_tokens.
-	return { body, slug, effort, ctx };
+	return { body, slug, effort, ctx, accessProgram: ACCESS_PROGRAMS[slug] ?? null };
 }
 
 // --- SSE writer --------------------------------------------------------------
@@ -793,7 +807,7 @@ const server = http.createServer(async (req, res) => {
 			fs.writeFileSync(`${process.env.GPT_PROXY_DUMP_DIR}/${Date.now()}-${sid}-m${dump.msgs}.json`, JSON.stringify(dump, null, 1));
 		} catch (e) { log('dump failed:', e.message); }
 	}
-	log(`req model=${anthropic.model}->${bodyInfo.slug} effort=${bodyInfo.effort} msgs=${(anthropic.messages || []).length} tools=${nTools}${hosted}${dropped} stream=${wantStream} sid=${sessionIdFor(anthropic).slice(0, 8)}`);
+	log(`req model=${anthropic.model}->${bodyInfo.slug}${bodyInfo.accessProgram ? '+' + bodyInfo.accessProgram : ''} effort=${bodyInfo.effort} msgs=${(anthropic.messages || []).length} tools=${nTools}${hosted}${dropped} stream=${wantStream} sid=${sessionIdFor(anthropic).slice(0, 8)}`);
 
 	let upstream;
 	try {
@@ -805,6 +819,7 @@ const server = http.createServer(async (req, res) => {
 				originator: 'codex_cli_rs',
 				session_id: sessionIdFor(anthropic),
 				version: CODEX_VERSION,
+				...(bodyInfo.accessProgram ? { 'x-codex-cyber-access-program': bodyInfo.accessProgram } : {}),
 				'Content-Type': 'application/json',
 				Accept: 'text/event-stream',
 			},

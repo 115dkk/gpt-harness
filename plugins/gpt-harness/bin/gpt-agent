@@ -5,7 +5,8 @@
 #
 # usage: gpt-agent [-m daybreak|astra|astra2] [-e high|xhigh|max] [-t tools] [brief-file]
 #   -m  astra    = gpt-6.3-astra (default since 2026-12-12: backend, seams, knowledge-heavy work, i18n, audits)
-#       daybreak = gpt-daybreak-blue (fallback: a brief ASTRA refused or failed twice)
+#       daybreak = Daybreak Blue: gpt-5.6-sol, which the proxy sends under the daybreak_blue
+#                  access program (fallback: a brief ASTRA refused or failed twice)
 #       astra2   = gpt-6.2-astra (hill-climber: only at a dead end or when one number is all that matters)
 #   -e  high (default) | xhigh | max
 #   -t  --allowedTools list (default Read,Edit,Write,Grep,Glob,Bash,WebSearch,WebFetch)
@@ -24,7 +25,7 @@ case $effort in high|xhigh|max) ;; *) echo "[gpt-agent] effort must be high, xhi
 # model carries 1M and compacts at 1M (owner's order 2026-12-12, against the
 # silent 400K auto-compact downgrade).
 case $model in
-  daybreak) slug=gpt-daybreak-blue; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 ;;
+  daybreak) slug=gpt-5.6-sol; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 ;;
   astra)    slug=gpt-6.3-astra; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 ;;
   astra2)   slug=gpt-6.2-astra; export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 ;;
   *) echo "[gpt-agent] model must be daybreak, astra or astra2" >&2; exit 2 ;;

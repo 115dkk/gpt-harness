@@ -3,16 +3,18 @@
 # diff, a second opinion). Paste everything it needs into the prompt file: it
 # cannot read the repository.
 #
-# usage: gpt-relay [-m daybreak|astra|astra2] [-e high|xhigh|max] [prompt-file]
+# usage: gpt-relay [-m astra|daybreak|astra2] [-e high|xhigh|max] [prompt-file]
+#   -m  astra (default) = gpt-6.3-astra; daybreak = gpt-5.6-sol under the daybreak_blue
+#       access program; astra2 = gpt-6.2-astra
 # The answer goes to stdout; the prompt is read from stdin when no file is given.
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-model=daybreak; effort=high
+model=astra; effort=high
 while getopts "m:e:" o; do
   case $o in m) model=$OPTARG;; e) effort=$OPTARG;; *) exit 2;; esac
 done
 shift $((OPTIND-1))
 case $model in
-  daybreak) slug=gpt-daybreak-blue ;; astra) slug=gpt-6.3-astra ;; astra2) slug=gpt-6.2-astra ;;
+  daybreak) slug=gpt-5.6-sol ;; astra) slug=gpt-6.3-astra ;; astra2) slug=gpt-6.2-astra ;;
   *) echo "[gpt-relay] model must be daybreak, astra or astra2" >&2; exit 2 ;;
 esac
 case $effort in high|xhigh|max) ;; *) echo "[gpt-relay] effort must be high, xhigh or max" >&2; exit 2;; esac
