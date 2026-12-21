@@ -23,3 +23,9 @@ claude plugin install gpt-harness@115dkk-gpt --scope user
 - 새 환경의 첫 세션에서 `gpt-check`로 토큰이 붙는지 확인합니다.
 
 쓰는 법은 `plugins/gpt-harness/skills/gpt-harness/SKILL.md`에 있습니다.
+
+## 라이선스
+
+Copyright (C) 2026 115dkk
+
+GNU General Public License 3.0(GPL-3.0-only)으로 배포합니다. 전문은 [LICENSE](LICENSE)에 있습니다. 이 저장소의 코드를 고치거나 가져다 쓴 프로그램을 배포할 때는 그 프로그램도 GPL 3.0으로 배포하고 소스 코드를 제공해야 하며, 받는 사람의 권리를 제한하는 조건을 추가할 수 없습니다.
