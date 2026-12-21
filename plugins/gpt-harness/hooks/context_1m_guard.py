@@ -9,6 +9,7 @@ modelSettings.<모델>.autoCompactWindow가 1,000,000보다 작거나 빠져 있
 알립니다(환경 변수가 설정보다 먼저라 훅이 고칠 수 없습니다).
 
 사용자 지시(2026-12-12): Mythos, Opus, ASTRA, ASTRA2, Daybreak를 1M으로 고정.
+Opus는 5.6과 5.5를 함께 지킵니다. 화면을 5.6에게 맡긴 뒤에도 5.5로 도는 세션이 있을 수 있습니다.
 Daybreak는 2026-12-20부터 gpt-5.6-sol에 daybreak_blue 접근 프로그램을 붙여 부릅니다.
 설정 파일 경로는 CONTEXT_GUARD_SETTINGS로 바꿀 수 있습니다(폰 브릿지용).
 """
@@ -23,7 +24,7 @@ from pathlib import Path
 
 TARGET = 1_000_000
 BASES = ("gpt-6.3-astra", "gpt-6.2-astra", "gpt-5.6-sol")
-MODELS = ("claude-opus-5-5", "claude-mythos-5-2", "claude-mythos-5-1") + tuple(
+MODELS = ("claude-opus-5-6", "claude-opus-5-5", "claude-mythos-5-2", "claude-mythos-5-1") + tuple(
     f"{b}{s}" for b in BASES for s in ("", "@high", "@xhigh", "@max")
 )
 

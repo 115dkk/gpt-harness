@@ -33,7 +33,7 @@ gpt-check                                  # first session in an environment
 - Every worker runs with a 1M context and compacts at 1M. The plugin's SessionStart hook `context_1m_guard.py` restores `autoCompactWindow` 1,000,000 (top level and per model) in `~/.claude/settings.json` when something lowers it, because Claude Code otherwise lets a server flag drop the auto-compact window to 400K.
 - Effort is `high` by default and that is the sweet spot; `xhigh` and `max` are deliberate choices.
 - `-m astra2` (ASTRA2, gpt-6.2-astra; run it with `-e xhigh`) is a hill-climber, called only at a dead end that needs an outlandish but working fix, or when one measurable number is all that matters. Give it a numeric goal, the measuring command, the baseline, the files it may change and the invariants, and tell it outright to try unorthodox ideas. Never let it talk to the user; re-measure its result yourself. Its version number is lower than ASTRA's (6.2 against 6.3) on purpose: it keeps its own role.
-- Never send screens (markup, layout, styles) to either GPT model. Screens go to Opus 5.5: `Agent(subagent_type: "general-purpose", model: "opus")`.
+- Never send screens (markup, layout, styles) to either GPT model. Screens go to Opus 5.6: `Agent(subagent_type: "general-purpose", model: "opus")`.
 
 ## Authentication
 
